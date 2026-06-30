@@ -226,19 +226,64 @@ def logout():
 @app.route("/")
 @login_required
 def index():
-    return render_template("index.html")
+    # Get user credentials
+    user_id = session["user_id"]
+    
+    with engine.connect() as conn:
+        # Get username
+        user_query = conn.execute(text("SELECT username FROM users WHERE id = :id"), {"id": user_id})
+        user_row = user_query.fetchone()
+        username = dict(user_row._mapping)["username"] if user_row else "User"
+        
+        # Get user post count
+        posts_count_query = conn.execute(text("SELECT COUNT(*) as count FROM posts WHERE author_id = :id"), {"id": user_id})
+        posts_count = dict(posts_count_query.fetchone()._mapping)["count"]
+        
+        # Get latest post by user
+        latest_post_query = conn.execute(text("""
+            SELECT id, title, content, created_at 
+            FROM posts 
+            WHERE author_id = :id 
+            ORDER BY created_at DESC 
+            LIMIT 1
+        """), {"id": user_id})
+        latest_post_row = latest_post_query.fetchone()
+        latest_post = dict(latest_post_row._mapping) if latest_post_row else None
+        
+        # Get total comments by user
+        comments_count_query = conn.execute(text("SELECT COUNT(*) as count FROM comments WHERE author_id = :id"), {"id": user_id})
+        comments_count = dict(comments_count_query.fetchone()._mapping)["count"]
+    
+    # Return to be displayed at page
+    return render_template("index.html", 
+                         username=username,
+                         user_post_count=posts_count,
+                         latest_post=latest_post,
+                         total_comments=comments_count)
 
 @app.route("/posts")
 def posts():
-    # Connect
+    sort = request.args.get('sort', 'newest')  # Gets URL parameter
+    
     with engine.connect() as conn:
-        query = conn.execute(text("SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id"))
+        if sort == 'oldest':
+            query = conn.execute(text("""
+                SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username 
+                FROM posts 
+                JOIN users ON posts.author_id = users.id 
+                ORDER BY posts.created_at ASC
+            """))
+        else:  # newest (default)
+            query = conn.execute(text("""
+                SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username 
+                FROM posts 
+                JOIN users ON posts.author_id = users.id 
+                ORDER BY posts.created_at DESC
+            """))
+        
         posts_rows = query.fetchall()
-
-        # Turn query results from tuple to dict (so it access info by name)
         posts = [dict(row._mapping) for row in posts_rows]
 
-    # Return to be displayed at page
     return render_template("posts/list.html", posts=posts)
 
 @app.route("/posts/<int:id>")

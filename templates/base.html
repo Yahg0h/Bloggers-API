@@ -11,54 +11,99 @@
     
     <!-- Custom CSS -->
     <link href="/static/css/style.css" rel="stylesheet">
+    
+    <script>
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        }
+    </script>
 </head>
-
+ 
 <body class="d-flex flex-column min-vh-100">
-    <!-- Navbar from Bootstrap -->
-    <nav class="navbar navbar-expand-md navbar-dark bg-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/">BloggersAPI</a>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-md sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-pencil-square"></i> BloggersAPI
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbar">
                 {% if session["user_id"] %}
                     <ul class="navbar-nav ms-auto">
-                        <li class="nav-item"><a class="nav-link" href="/posts">Posts</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/posts">
+                                <i class="bi bi-file-text"></i> Posts
+                            </a>
+                        </li>
                         {% if session["is_admin"] %}
-                        <li class="nav-item"><a class="nav-link" href="/admin">Admin Panel</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin">
+                                <i class="bi bi-gear"></i> Admin
+                            </a>
+                        </li>
                         {% endif %}
-                        <li class="nav-item"><a class="nav-link" href="/logout">Logout</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logout">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a>
+                        </li>
                     </ul>
                 {% else %}
                     <ul class="navbar-nav ms-auto">
-                        <li class="nav-item"><a class="nav-link" href="/register">Register</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/register">
+                                <i class="bi bi-person-plus"></i> Register
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login">
+                                <i class="bi bi-box-arrow-in-right"></i> Login
+                            </a>
+                        </li>
                     </ul>
                 {% endif %}
             </div>
         </div>
     </nav>
-
+ 
     <!-- Flash messages -->
     {% if get_flashed_messages() %}
-        <div class="alert alert-info mb-0 text-center">
-            {{ get_flashed_messages() | join(" ") }}
+        <div class="alert alert-info mb-0 rounded-0 border-0">
+            <div class="container">
+                <i class="bi bi-info-circle"></i> {{ get_flashed_messages() | join(" ") }}
+            </div>
         </div>
     {% endif %}
-
+ 
     <!-- Main content -->
-    <main class="container my-5 flex-grow-1">
-        {% block main %}{% endblock %}
+    <main class="flex-grow-1 py-4">
+        <div class="container">
+            {% block main %}{% endblock %}
+        </div>
     </main>
-
-    <!-- Simple footer -->
-    <footer class="border-top py-3 mt-auto bg-light">
-        <div class="container text-center text-muted">
-            <small>Copyright (&copy;) 2026 Yahg0h</small>
+ 
+    <!-- Footer -->
+    <footer class="mt-5">
+        <div class="container text-center py-4">
+            <small>
+                <i class="bi bi-c-circle"></i> 2026 Yahg0h — BloggersAPI
+            </small>
         </div>
     </footer>
-
+ 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
