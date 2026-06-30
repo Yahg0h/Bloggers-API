@@ -173,7 +173,7 @@ def create_post():
 @login_required
 def edit_post(id):
     if request.method == "POST":
-        # Get user input
+        # Get user input and credentials
         title = request.form.get("title")
         content = request.form.get("content")
         user = session["user_id"]
@@ -253,3 +253,58 @@ def delete_post(id):
     # Flash + redirect
     flash("Post has been successfully deleted.")
     return redirect("/posts")
+
+@app.route("/posts/<int:id>/comment", methods=["POST"])
+@login_required
+def add_comment(id):
+    # Get user input and credentials
+    user = session["user_id"]
+    content = request.form.get("content")
+
+    # Validate input
+    if not content:
+        flash("Comment can't be empty.")
+        return redirect(f"/posts/{id}/comment")
+    
+    # Connect to db
+    with engine.connect() as conn:
+        # Add comment to db
+        conn.execute(text("INSERT INTO comments (post_id, author_id, content) VALUES (:post_id, :author_id, :content)"), {"post_id": id, "author_id": user, "content": content})
+        conn.commit()
+
+    # Flash + redirect
+    flash("Comment successfully added!")
+    return redirect(f"/posts/{id}")
+
+@app.route("/comments/<int:id>/delete", methods=["POST"])
+@login_required
+def delete_comment(id):
+    # Get user credentials
+    user = session["user_id"]
+    admin_user = session["is_admin"]
+
+    # Connect to db
+    with engine.connect() as conn:
+        query = conn.execute(text("SELECT * FROM comments WHERE id = :id"), {"id": id})
+        comment = query.fetchone()
+
+        # Check if comment exists, if not, say no
+        if not comment:
+            flash("Comment not found or doesn't exist.")
+            return redirect(f"/posts/{id}")
+        
+        # Check if the current logged user is the author of the comment or an admin, if not, say no
+        if comment['author_id'] != user and not admin_user:
+            flash("You don't have permission to delete this comment.")
+            return redirect(f"/posts/{id}")
+        
+        # Get post_id to redirect later
+        post_id = comment['post_id']
+        
+        # If all well, delete comment
+        conn.execute(text("DELETE FROM comments WHERE id = :id"), {"id": id})
+        conn.commit()
+    
+    # Flash + redirect
+    flash("Comment successfully deleted.")
+    return redirect(f"/posts/{post_id}")
