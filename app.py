@@ -26,7 +26,105 @@ app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 FlaskSession(app)
 
-# Admin configure is to be under this comment
+# Configure admin panel home page (Unauthorized user must not enter)
+class CustomAdminIndexView(AdminIndexView):
+    # Only allows admins to enter the admin panel
+    def is_accessible(self):
+        if session.get('is_admin'):
+            return 'user_id' in session
+        return False
+
+    def inaccessible_callback(self, name, **kwargs):
+        flash("Error 401: You tried to access a protected page without logging in.")
+        return redirect("/login")
+    
+# Configure columns and filters that will show up in admin panel regarding the 'Users' table
+class UserModelView(ModelView):
+    # Columns visible on the list (READ)
+    column_list = ['id', 'username', 'email', 'is_admin', 'created_at']
+    # Columns not visible on the list
+    column_exclude_list = ['password_hash']
+    # Columns that you can filter in the panel
+    column_filters = ['username', 'email', 'created_at']
+    # Labels for the columns in the panel (instead of createad_at, it will show up as Creation Date)
+    column_labels = {
+        'username': 'Username',
+        'email': 'Email',
+        'is_admin': 'Admin',
+        'created_at': 'Creation Date'
+    }
+    # ModelView description
+    name = 'User'
+    name_plural = 'Users'
+
+    # Only lets the user enter the admin panel (Users table section) if they are admins
+    def is_accessible(self):
+        if session.get('is_admin'):
+            return 'user_id' in session
+        return False
+    
+    # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect("/login")
+    
+class PostModelView(ModelView):
+    # Columns visible on the list (READ)
+    column_list = ['id', 'title', 'content', 'author_id', 'created_at', 'updated_at']
+    # Columns that you can filter in the panel
+    column_filters = ['title', 'author_id', 'created_at', 'updated_at']
+    # Labels for the columns in the panel
+    column_labels = {
+        'title': 'Title',
+        'content': 'Content',
+        'author_id': 'Author',
+        'created_at': 'Creation Date',
+        'updated_at': 'Last Updated'
+    }
+
+    # ModelView description
+    name = 'Post'
+    name_plural = 'Posts'
+
+    # Only lets the user enter the admin panel (Users table section) if they are admins
+    def is_accessible(self):
+        if session.get('is_admin'):
+            return 'user_id' in session
+        return False
+    
+    # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect("/login")
+    
+class CommentModelView(ModelView):
+    # Columns visible on the list (READ)
+    column_list = ['id', 'post_id', 'author_id', 'content', 'created_at']
+    # Columns that you can filter in the panel
+    column_filters = ['id', 'post_id', 'author_id', 'created_at']
+    # Labels for the columns in the panel
+    column_labels = {
+        'author_id': 'Author',
+        'created_at': 'Creation Date'
+    }
+
+    # ModelView description
+    name = 'Comment'
+    name_plural = 'Comments'
+
+    # Only lets the user enter the admin panel (Users table section) if they are admins
+    def is_accessible(self):
+        if session.get('is_admin'):
+            return 'user_id' in session
+        return False
+    
+    # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect("/login")
+
+# Configure Admin Panel with the AdminIndexView 
+admin = Admin(app, name='BlogAPI Admin', index_view=CustomAdminIndexView())
+admin.add_view(UserModelView(User, SQLAlchemySession(engine)))
+admin.add_view(PostModelView(Post, SQLAlchemySession(engine)))
+admin.add_view(CommentModelView(Comment, SQLAlchemySession(engine)))
 
 @app.after_request
 def after_request(response):
@@ -113,6 +211,11 @@ def logout():
     session.clear()
     flash("You have been logged out.")
     return redirect("/login")
+
+@app.route("/")
+@login_required
+def index():
+    return render_template("index.html")
 
 @app.route("/posts")
 @login_required
