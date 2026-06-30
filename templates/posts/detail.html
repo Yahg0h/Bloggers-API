@@ -12,7 +12,10 @@
 
 {% if session["user_id"] or session["is_admin"] %}
     <a href="/posts/{{ post.id }}/edit">Edit</a>
-    <a href="/posts/{{ post.id }}/delete">Delete</a>
+    <form method="POST" action="/posts/{{ post.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-primary">Delete</button>
+    </form>
 {% endif %}
 
 <p><strong>Content:</strong> {{ post.content }}</p>
@@ -32,6 +35,10 @@
         {{ comment.commentator_username }} ({{ comment.created_at }}) posted:
         "{{ comment.content }}"
     </p>
+    <form method="POST" action="/comments/{{ comment.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-primary">Delete</button>
+    </form>
 {% else %}
     <p>No comments found. Be the first!</p>
 {% endfor %}

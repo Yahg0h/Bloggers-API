@@ -102,6 +102,7 @@ class CommentModelView(ModelView):
     column_filters = ['id', 'post_id', 'author_id', 'created_at']
     # Labels for the columns in the panel
     column_labels = {
+        'post_id': 'Origin Post ID',
         'author_id': 'Author',
         'created_at': 'Creation Date'
     }
@@ -121,7 +122,7 @@ class CommentModelView(ModelView):
         return redirect("/")
 
 # Configure Admin Panel with the AdminIndexView 
-admin = Admin(app, name='BlogAPI Admin', index_view=CustomAdminIndexView())
+admin = Admin(app, name='BloggersAPI Admin', index_view=CustomAdminIndexView())
 admin.add_view(UserModelView(User, SQLAlchemySession(engine)))
 admin.add_view(PostModelView(Post, SQLAlchemySession(engine)))
 admin.add_view(CommentModelView(Comment, SQLAlchemySession(engine)))
@@ -134,7 +135,7 @@ def after_request(response):
     return response
 
 @app.route("/register", methods=["GET", "POST"])
-@limiter.limit("3 per minute")
+@limiter.limit("5 per minute")
 def register():
     if request.method == "POST":
         # Get user input
@@ -172,7 +173,7 @@ def register():
         return render_template("register.html")
     
 @app.route("/login", methods=["GET", "POST"])
-@limiter.limit("3 per minute")
+@limiter.limit("5 per minute")
 def login():
     if request.method == "POST":
         # Get user input
@@ -386,32 +387,28 @@ def delete_post(id):
     flash("Post has been successfully deleted.")
     return redirect("/posts")
 
-@app.route("/posts/<int:id>/comment", methods=["GET", "POST"])
-@limiter.limit("5 per minute")
+@app.route("/posts/<int:id>/comment", methods=["POST"])
+@limiter.limit("10 per minute")
 @login_required
 def add_comment(id):
-    if request.method == "POST":
-        # Get user input and credentials
-        user = session["user_id"]
-        content = request.form.get("content")
+    # Get user input and credentials
+    user = session["user_id"]
+    content = request.form.get("content")
 
-        # Validate input
-        if not content:
-            flash("Comment can't be empty.")
-            return redirect(f"/posts/{id}/comment")
-        
-        # Connect to db
-        with engine.connect() as conn:
-            # Add comment to db
-            conn.execute(text("INSERT INTO comments (post_id, author_id, content) VALUES (:post_id, :author_id, :content)"), {"post_id": id, "author_id": user, "content": content})
-            conn.commit()
-
-        # Flash + redirect
-        flash("Comment successfully added!")
+    # Validate input
+    if not content:
+        flash("Comment can't be empty.")
         return redirect(f"/posts/{id}")
-    else:
-        # FAZER O FROM DE COMENTÁRIO
-        pass
+    
+    # Connect to db
+    with engine.connect() as conn:
+        # Add comment to db
+        conn.execute(text("INSERT INTO comments (post_id, author_id, content) VALUES (:post_id, :author_id, :content)"), {"post_id": id, "author_id": user, "content": content})
+        conn.commit()
+
+    # Flash + redirect
+    flash("Comment successfully added!")
+    return redirect(f"/posts/{id}")
 
 @app.route("/comments/<int:id>/delete", methods=["POST"])
 @login_required
