@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block main %}
+<a href="/posts">Back</a>
+
+<h1>{{ post.title }}</h1>
+<h4>By: {{ post.poster_username }}</h4>
+<p><strong>Creation Date:</strong> {{ post.created_at }}</p>
+<p><strong>Last Updated:</strong> {{ post.updated_at }}</p>
+
+{% if session["user_id"] or session["is_admin"] %}
+    <a href="/posts/{{ post.id }}/edit">Edit</a>
+    <a href="/posts/{{ post.id }}/delete">Delete</a>
+{% endif %}
+
+<p><strong>Content:</strong> {{ post.content }}</p>
+
+{% if session["user_id"] %}
+<h4>Add a Comment</h4>
+<form method="POST" action="/posts/{{ post.id }}/comment">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <textarea class="form-control" name="content" placeholder="Write a comment..." required></textarea>
+    <button type="submit" class="btn btn-primary">Comment</button>
+</form>
+{% endif %}
+
+<p><strong>Comment Section:</strong></p>
+{% for comment in comments %}
+    <p>
+        {{ comment.commentator_username }} ({{ comment.created_at }}) posted:
+        "{{ comment.content }}"
+    </p>
+{% else %}
+    <p>No comments found. Be the first!</p>
+{% endfor %}
+
+{% endblock %}

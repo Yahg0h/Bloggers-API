@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Posts{% endblock %}
+
+{% block main %}
+<h1>Posts</h1>
+<h3>Click on a post's title to see more.</h3>
+{% if session["user_id"] %}
+    <a href="/posts/create">Write a post</a>
+{% endif %}
+
+<table>
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Creation Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for post in posts %}
+            <tr>
+                <td><a href="/posts/{{ post.id }}">{{ post.title }}</a></td>
+                <td>{{ post.poster_username }}</td>
+                <td>{{ post.created_at }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="3">No posts found.</td>
+            </tr>
+        {% endfor %} 
+    </tbody>
+</table>
+{% endblock %}

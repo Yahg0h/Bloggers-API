@@ -35,8 +35,8 @@ class CustomAdminIndexView(AdminIndexView):
         return False
 
     def inaccessible_callback(self, name, **kwargs):
-        flash("Error 401: You tried to access a protected page without logging in.")
-        return redirect("/login")
+        flash("Error 401: You tried to access a protected page without permission.")
+        return redirect("/")
     
 # Configure columns and filters that will show up in admin panel regarding the 'Users' table
 class UserModelView(ModelView):
@@ -65,7 +65,7 @@ class UserModelView(ModelView):
     
     # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
     def inaccessible_callback(self, name, **kwargs):
-        return redirect("/login")
+        return redirect("/")
     
 class PostModelView(ModelView):
     # Columns visible on the list (READ)
@@ -93,7 +93,7 @@ class PostModelView(ModelView):
     
     # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
     def inaccessible_callback(self, name, **kwargs):
-        return redirect("/login")
+        return redirect("/")
     
 class CommentModelView(ModelView):
     # Columns visible on the list (READ)
@@ -118,7 +118,7 @@ class CommentModelView(ModelView):
     
     # Kicks user out if they aren't an admin and try to access the admin panel (Users table section)
     def inaccessible_callback(self, name, **kwargs):
-        return redirect("/login")
+        return redirect("/")
 
 # Configure Admin Panel with the AdminIndexView 
 admin = Admin(app, name='BlogAPI Admin', index_view=CustomAdminIndexView())
@@ -134,6 +134,7 @@ def after_request(response):
     return response
 
 @app.route("/register", methods=["GET", "POST"])
+@limiter.limit("3 per minute")
 def register():
     if request.method == "POST":
         # Get user input
@@ -156,8 +157,9 @@ def register():
         with engine.connect() as conn:
             query = conn.execute(text("SELECT * FROM users WHERE username = :username OR email = :email"), 
                                {"username": username, "email": email})
-            existing_user = query.fetchone()
-            if existing_user:
+            existing_user_row = query.fetchone()
+            if existing_user_row:
+                existing_user = dict(existing_user_row._mapping)
                 flash("Username and/or email is already in use.")
                 return redirect("/register")
             else:
@@ -191,11 +193,19 @@ def login():
             query = conn.execute(text("SELECT * FROM users WHERE username = :username"), 
                                {"username": username})
             user = query.fetchone()
-        
-        # Check if user exists and password is correct
-        if not user or not check_password_hash(user["password_hash"], password):
-            flash("Invalid username and/or password.")
-            return render_template("login.html")
+
+            # Turn query results from tuple to dict (so it access info by name)
+            if user:
+                user = dict(user._mapping)
+
+                # Check if user exists and password is correct
+                if not check_password_hash(user['password_hash'], password):
+                    flash("Invalid password.")
+                    return render_template("login.html")
+            else:
+                # If not user, then return
+                flash("Invalid username or user doesn't exist.")
+                return render_template("login.html")
         
         # If all well, log user in
         session.clear()
@@ -218,37 +228,47 @@ def index():
     return render_template("index.html")
 
 @app.route("/posts")
-@login_required
 def posts():
     # Connect
     with engine.connect() as conn:
-        query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id"))
-        posts = query.fetchall()
+        query = conn.execute(text("SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id"))
+        posts_rows = query.fetchall()
+
+        # Turn query results from tuple to dict (so it access info by name)
+        posts = [dict(row._mapping) for row in posts_rows]
+
     # Return to be displayed at page
     return render_template("posts/list.html", posts=posts)
 
 @app.route("/posts/<int:id>")
-@login_required # Decide if not registered users can see posts of not in this case
 def post_info(id):
     # Connect
     with engine.connect() as conn:
         # Search all details of a post
-        query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
-        post = query.fetchone()
+        query = conn.execute(text("SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+        post_row = query.fetchone()
         
         # Check if post exists
-        if not post:
+        if not post_row:
             flash("Post not found.")
             return redirect("/posts")
+        
+        # Turn query results from tuple to dict (so it access info by name)
+        post = dict(post_row._mapping)
+
         # If it exists, get all comments on this post
-        query = conn.execute(text("SELECT comments.post_id, comments.author_id, comments.content, comments.created_at, "
+        query = conn.execute(text("SELECT comments.id, comments.post_id, comments.author_id, comments.content, comments.created_at, "
         "posts.title AS post_title, users.username AS commentator_username FROM comments JOIN users ON comments.author_id = users.id JOIN posts ON comments.post_id = posts.id WHERE comments.post_id = :id"), {"id": id})
-        comments = query.fetchall()
+        comments_rows = query.fetchall()
+
+        # Turn query results from tuple to dict (so it access info by name)
+        comments = [dict(row._mapping) for row in comments_rows]
 
         # Return data to be displayed at page
         return render_template("posts/detail.html", post=post, comments=comments)
     
 @app.route("/posts/create", methods=["GET", "POST"])
+@limiter.limit("5 per minute")
 @login_required
 def create_post():
     if request.method == "POST":
@@ -290,14 +310,17 @@ def edit_post(id):
         # Connect to db
         with engine.connect() as conn:
             # Search for the post of id "id"
-            query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
-            post = query.fetchone()
+            query = conn.execute(text("SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+            post_row = query.fetchone()
 
             # Check if post exists
-            if not post:
+            if not post_row:
                 flash("Post not found or doesn't exist.")
                 return redirect("/posts")
             
+            #  Turn query results from tuple to dict (so it access info by name)
+            post = dict(post_row._mapping)
+
             # Verify if the current user is the author of the posts or a admin
             if post['author_id'] != user and not admin_user:
                 flash("You don't have permission to edit this post.")
@@ -315,14 +338,17 @@ def edit_post(id):
         # Connect
         with engine.connect() as conn:
             # Search post with JOIN (for author name)
-            query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
-            post = query.fetchone()
+            query = conn.execute(text("SELECT posts.id, posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+            post_row = query.fetchone()
 
             # Check if post exists
-            if not post:
+            if not post_row:
                 flash("Post not found and doesn't exist.")
                 return redirect("/posts")
-            
+
+            # Turn query results from tuple to dict (so it access info by name)
+            post = dict(post_row._mapping)
+
         # Return post info to be displayed at page
         return render_template("posts/edit.html", post=post)
     
@@ -337,13 +363,16 @@ def delete_post(id):
     with engine.connect() as conn:
         # Search for the post of id "id"
         query = conn.execute(text("SELECT * FROM posts WHERE id = :id"), {"id": id})
-        post = query.fetchone()
+        post_row = query.fetchone()
 
         # Check if post exists
-        if not post:
+        if not post_row:
             flash("Post not found or doesn't exist.")
             return redirect("/posts")
         
+        # Turn query results from tuple to dict (so it access info by name)
+        post = dict(post_row._mapping)
+
         # Verify if the current user is the author of the posts or a admin
         if post['author_id'] != user and not admin_user:
             flash("You don't have permission to delete this post.")
@@ -357,27 +386,32 @@ def delete_post(id):
     flash("Post has been successfully deleted.")
     return redirect("/posts")
 
-@app.route("/posts/<int:id>/comment", methods=["POST"])
+@app.route("/posts/<int:id>/comment", methods=["GET", "POST"])
+@limiter.limit("5 per minute")
 @login_required
 def add_comment(id):
-    # Get user input and credentials
-    user = session["user_id"]
-    content = request.form.get("content")
+    if request.method == "POST":
+        # Get user input and credentials
+        user = session["user_id"]
+        content = request.form.get("content")
 
-    # Validate input
-    if not content:
-        flash("Comment can't be empty.")
-        return redirect(f"/posts/{id}/comment")
-    
-    # Connect to db
-    with engine.connect() as conn:
-        # Add comment to db
-        conn.execute(text("INSERT INTO comments (post_id, author_id, content) VALUES (:post_id, :author_id, :content)"), {"post_id": id, "author_id": user, "content": content})
-        conn.commit()
+        # Validate input
+        if not content:
+            flash("Comment can't be empty.")
+            return redirect(f"/posts/{id}/comment")
+        
+        # Connect to db
+        with engine.connect() as conn:
+            # Add comment to db
+            conn.execute(text("INSERT INTO comments (post_id, author_id, content) VALUES (:post_id, :author_id, :content)"), {"post_id": id, "author_id": user, "content": content})
+            conn.commit()
 
-    # Flash + redirect
-    flash("Comment successfully added!")
-    return redirect(f"/posts/{id}")
+        # Flash + redirect
+        flash("Comment successfully added!")
+        return redirect(f"/posts/{id}")
+    else:
+        # FAZER O FROM DE COMENTÁRIO
+        pass
 
 @app.route("/comments/<int:id>/delete", methods=["POST"])
 @login_required
@@ -389,13 +423,16 @@ def delete_comment(id):
     # Connect to db
     with engine.connect() as conn:
         query = conn.execute(text("SELECT * FROM comments WHERE id = :id"), {"id": id})
-        comment = query.fetchone()
+        comment_row = query.fetchone()
 
         # Check if comment exists, if not, say no
-        if not comment:
+        if not comment_row:
             flash("Comment not found or doesn't exist.")
             return redirect(f"/posts/{id}")
         
+        # Turn query results from tuple to dict (so it access info by name)
+        comment = dict(comment_row._mapping)
+
         # Check if the current logged user is the author of the comment or an admin, if not, say no
         if comment['author_id'] != user and not admin_user:
             flash("You don't have permission to delete this comment.")
@@ -411,3 +448,15 @@ def delete_comment(id):
     # Flash + redirect
     flash("Comment successfully deleted.")
     return redirect(f"/posts/{post_id}")
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("/errors/404.html"), 404
+
+@app.errorhandler(500)
+def internal_server_error(error):
+    return render_template("/errors/500.html"), 500
+
+@app.errorhandler(429)
+def too_many_requests(error):
+    return render_template("/errors/429.html"), 429

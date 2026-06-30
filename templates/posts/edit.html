@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Post{% endblock %}
+
+{% block main %}
+<h1>Edit Post</h1>
+
+<form method="POST" action="/posts/{{ post.id }}/edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input class="form-control" name="title" placeholder="Title" type="text" value="{{ post.title }}" required>
+    <input class="form-control" name="content" placeholder="Write about anything here!" type="text" value="{{ post.content }}" required>
+    <button type="submit" class="btn btn-primary">Update Post</button>
+</form>
+
+<a href="/posts">Back</a>
+{% endblock %}

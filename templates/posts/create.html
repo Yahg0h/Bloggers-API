@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Post Creation{% endblock %}
+
+{% block main %}
+<h1>Write a Post</h1>
+
+<form method="POST" action="/posts/create">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input class="form-control" name="title" placeholder="Title" type="text" required>
+    <input class="form-control" name="content" placeholder="Write about anything here!" type="text" required>
+    <button type="submit" class="btn btn-primary">Post</button>
+</form>
+
+<a href="/posts">Back</a>
+{% endblock %}
