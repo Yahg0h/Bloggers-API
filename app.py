@@ -113,3 +113,143 @@ def logout():
     session.clear()
     flash("You have been logged out.")
     return redirect("/login")
+
+@app.route("/posts")
+@login_required
+def posts():
+    # Connect
+    with engine.connect() as conn:
+        query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id"))
+        posts = query.fetchall()
+    # Return to be displayed at page
+    return render_template("posts/list.html", posts=posts)
+
+@app.route("/posts/<int:id>")
+@login_required # Decide if not registered users can see posts of not in this case
+def post_info(id):
+    # Connect
+    with engine.connect() as conn:
+        # Search all details of a post
+        query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+        post = query.fetchone()
+        
+        # Check if post exists
+        if not post:
+            flash("Post not found.")
+            return redirect("/posts")
+        # If it exists, get all comments on this post
+        query = conn.execute(text("SELECT comments.post_id, comments.author_id, comments.content, comments.created_at, "
+        "posts.title AS post_title, users.username AS commentator_username FROM comments JOIN users ON comments.author_id = users.id JOIN posts ON comments.post_id = posts.id WHERE comments.post_id = :id"), {"id": id})
+        comments = query.fetchall()
+
+        # Return data to be displayed at page
+        return render_template("posts/detail.html", post=post, comments=comments)
+    
+@app.route("/posts/create", methods=["GET", "POST"])
+@login_required
+def create_post():
+    if request.method == "POST":
+        # Get user input
+        title = request.form.get("title")
+        content = request.form.get("content")
+        author_id = session["user_id"]
+
+        # Validate if there is input
+        if not title or not content:
+            flash("Post must have a title and content.")
+            return redirect("/posts/create")
+        # Connect
+        with engine.connect() as conn:
+            # Add post to db and commit
+            conn.execute(text("INSERT INTO posts (title, content, author_id) VALUES (:title, :content, :author_id)"), {"title": title, "content": content, "author_id": author_id})
+            conn.commit()
+        # Flash + redirect
+        flash("Post successfully posted!")
+        return redirect("/posts")
+    else:
+        return render_template("/posts/create.html")
+    
+@app.route("/posts/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_post(id):
+    if request.method == "POST":
+        # Get user input
+        title = request.form.get("title")
+        content = request.form.get("content")
+        user = session["user_id"]
+        admin_user = session["is_admin"]
+
+        # Validate if there is input
+        if not title or not content:
+            flash("Post must have a title and content.")
+            return redirect("/posts/create")
+        
+        # Connect to db
+        with engine.connect() as conn:
+            # Search for the post of id "id"
+            query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+            post = query.fetchone()
+
+            # Check if post exists
+            if not post:
+                flash("Post not found or doesn't exist.")
+                return redirect("/posts")
+            
+            # Verify if the current user is the author of the posts or a admin
+            if post['author_id'] != user and not admin_user:
+                flash("You don't have permission to edit this post.")
+                return redirect("/")
+            
+            # UPDATE post info
+            conn.execute(text("UPDATE posts SET title = :title, content = :content WHERE id = :id"), {"title": title, "content": content, "id": id})
+            conn.commit()
+
+        # Flash + redirect
+        flash("Post has been successfully edited!")
+        return redirect("/posts")
+
+    else:
+        # Connect
+        with engine.connect() as conn:
+            # Search post with JOIN (for author name)
+            query = conn.execute(text("SELECT posts.title, posts.content, posts.author_id, posts.created_at, posts.updated_at, users.username AS poster_username FROM posts JOIN users ON posts.author_id = users.id WHERE posts.id = :id"), {"id": id})
+            post = query.fetchone()
+
+            # Check if post exists
+            if not post:
+                flash("Post not found and doesn't exist.")
+                return redirect("/posts")
+            
+        # Return post info to be displayed at page
+        return render_template("posts/edit.html", post=post)
+    
+@app.route("/posts/<int:id>/delete", methods=["POST"])
+@login_required
+def delete_post(id):
+    # Get credentials from the current logged in user
+    user = session["user_id"]
+    admin_user = session["is_admin"]
+
+    # Connect to db
+    with engine.connect() as conn:
+        # Search for the post of id "id"
+        query = conn.execute(text("SELECT * FROM posts WHERE id = :id"), {"id": id})
+        post = query.fetchone()
+
+        # Check if post exists
+        if not post:
+            flash("Post not found or doesn't exist.")
+            return redirect("/posts")
+        
+        # Verify if the current user is the author of the posts or a admin
+        if post['author_id'] != user and not admin_user:
+            flash("You don't have permission to delete this post.")
+            return redirect("/")
+        
+        # DELETE post
+        conn.execute(text("DELETE FROM posts WHERE id = :id"), {"id": id})
+        conn.commit()
+    
+    # Flash + redirect
+    flash("Post has been successfully deleted.")
+    return redirect("/posts")
