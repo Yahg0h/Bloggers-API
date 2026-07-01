@@ -99,7 +99,7 @@ Foreign keys use `ON DELETE CASCADE` — deleting a user removes their posts and
 ### 1. Clone the repository
  
 ```bash
-git clone https://github.com/your-username/BloggersAPI.git
+git clone https://github.com/Yahg0h/Bloggers-API.git
 cd BloggersAPI
 ```
  
