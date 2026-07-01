@@ -1,0 +1,352 @@
+/* BloggersAPI Custom CSS */
+ 
+:root {
+    --bs-primary: #ff8c00;
+    --orange-light: #ffe8cc;
+    --orange-dark: #e67e00;
+    --text-dark: #2c3e50;
+}
+ 
+body {
+    background-color: #f8f9fa;
+    color: var(--text-dark);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+ 
+/* Navbar */
+.navbar {
+    background: linear-gradient(135deg, #ffffff 0%, #ffe8cc 100%) !important;
+    box-shadow: 0 2px 8px rgba(255, 140, 0, 0.1);
+    border-bottom: 3px solid #ff8c00;
+}
+ 
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #ff8c00 !important;
+    letter-spacing: 1px;
+}
+ 
+.navbar-brand:hover {
+    color: var(--orange-dark) !important;
+}
+ 
+.nav-link {
+    color: var(--text-dark) !important;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    margin-left: 1rem;
+}
+ 
+.nav-link:hover {
+    color: #ff8c00 !important;
+}
+ 
+/* Buttons */
+.btn-primary {
+    background-color: #ff8c00;
+    border-color: #ff8c00;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+ 
+.btn-primary:hover {
+    background-color: var(--orange-dark);
+    border-color: var(--orange-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 140, 0, 0.3);
+}
+ 
+.btn-primary:active {
+    background-color: #d46d00;
+    border-color: #d46d00;
+}
+ 
+.btn-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    font-weight: 600;
+}
+ 
+.btn-danger:hover {
+    background-color: #c82333;
+    border-color: #c82333;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+}
+ 
+.btn-outline-secondary {
+    border-color: #e0e0e0 !important;
+}
+ 
+/* Forms */
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 0.75rem;
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+}
+ 
+.form-control:focus {
+    border-color: #ff8c00;
+    box-shadow: 0 0 0 0.2rem rgba(255, 140, 0, 0.15);
+}
+ 
+.input-group .form-control {
+    border-right: none;
+}
+ 
+.input-group .btn {
+    border-left: none;
+    border: 2px solid #e0e0e0;
+    border-left: none;
+}
+ 
+textarea.form-control {
+    min-height: 120px;
+    resize: vertical;
+    font-family: 'Segoe UI', sans-serif;
+}
+ 
+/* Cards */
+.card {
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    overflow: hidden;
+}
+ 
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(255, 140, 0, 0.15);
+}
+ 
+.card-header {
+    background-color: var(--orange-light);
+    border-bottom: 3px solid #ff8c00;
+    padding: 1.25rem;
+}
+ 
+.card-title {
+    font-weight: 700;
+    margin-bottom: 0;
+}
+ 
+.card-body {
+    padding: 1.5rem;
+}
+ 
+.post-title {
+    color: #ff8c00;
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+ 
+.post-title:hover {
+    color: var(--orange-dark);
+    text-decoration: underline;
+}
+ 
+.post-meta {
+    font-size: 0.9rem;
+    color: #7f8c8d;
+    margin-bottom: 1rem;
+}
+ 
+/* Alert */
+.alert {
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+}
+ 
+.alert-info {
+    background-color: var(--orange-light);
+    color: #d46d00;
+    border-left: 4px solid #ff8c00;
+}
+ 
+/* Footer */
+footer {
+    background-color: #ffffff;
+    border-top: 3px solid #ff8c00;
+    margin-top: auto;
+}
+ 
+footer small {
+    color: #95a5a6;
+}
+ 
+/* Authentication panels */
+.auth-panel {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 4px 16px rgba(255, 140, 0, 0.1);
+    border-top: 4px solid #ff8c00;
+}
+ 
+.auth-panel h1 {
+    color: #ff8c00;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+}
+ 
+/* Post section */
+.post-section {
+    background: #ffffff;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    margin-bottom: 2rem;
+}
+ 
+.post-header {
+    border-bottom: 2px solid var(--orange-light);
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+ 
+.post-header h1 {
+    color: var(--text-dark);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+ 
+.post-author {
+    color: #ff8c00;
+    font-weight: 600;
+}
+ 
+.post-content {
+    line-height: 1.8;
+    color: var(--text-dark);
+    margin-bottom: 2rem;
+    font-size: 1.05rem;
+}
+ 
+/* Comments */
+.comments-section {
+    margin-top: 2rem;
+}
+ 
+.comment {
+    background-color: #f8f9fa;
+    border-left: 4px solid #ff8c00;
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+}
+ 
+.comment-author {
+    font-weight: 700;
+    color: #ff8c00;
+    font-size: 0.95rem;
+}
+ 
+.comment-date {
+    color: #95a5a6;
+    font-size: 0.85rem;
+}
+ 
+.comment-text {
+    margin-top: 0.5rem;
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+ 
+/* Blog list */
+.post-list-item {
+    background: #ffffff;
+    border-left: 4px solid #ff8c00;
+    padding: 1.5rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+}
+ 
+.post-list-item:hover {
+    box-shadow: 0 4px 12px rgba(255, 140, 0, 0.15);
+    transform: translateX(4px);
+}
+ 
+.post-list-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #ff8c00;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+ 
+.post-list-title:hover {
+    color: var(--orange-dark);
+    text-decoration: underline;
+}
+ 
+.post-list-author {
+    color: #7f8c8d;
+    font-size: 0.95rem;
+}
+ 
+.post-list-date {
+    color: #95a5a6;
+    font-size: 0.9rem;
+}
+ 
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #95a5a6;
+}
+ 
+.empty-state i {
+    font-size: 3rem;
+    color: #ff8c00;
+    opacity: 0.3;
+    margin-bottom: 1rem;
+    display: block;
+}
+ 
+/* Dashboard */
+.dashboard-header {
+    background: linear-gradient(135deg, #ffffff 0%, #ffe8cc 100%);
+    border-bottom: 3px solid #ff8c00;
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-radius: 8px;
+}
+ 
+.dashboard-header h1 {
+    color: #ff8c00;
+    font-weight: 700;
+    font-size: 2rem;
+}
+ 
+.dashboard-header p {
+    color: var(--text-dark);
+    font-size: 1.1rem;
+}
+ 
+/* Responsive */
+@media (max-width: 768px) {
+    .navbar-brand {
+        font-size: 1.3rem;
+    }
+ 
+    .post-title {
+        font-size: 1.3rem;
+    }
+ 
+    .dashboard-header h1 {
+        font-size: 1.5rem;
+    }
+ 
+    .auth-panel {
+        padding: 1.5rem;
+    }
+}

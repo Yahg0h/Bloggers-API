@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+ 
+{% block title %}Register{% endblock %}
+ 
+{% block main %}
+<div class="d-flex justify-content-center align-items-center" style="min-height: calc(100vh - 200px);">
+    <div class="auth-panel" style="width: 100%; max-width: 450px;">
+        <h1 class="text-center mb-4">
+            <i class="bi bi-person-plus"></i> Create Account
+        </h1>
+        
+        <form action="/register" method="post" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input class="form-control" id="username" name="username" placeholder="Choose your username" type="text" required>
+                <small class="text-muted">3-50 characters, letters and numbers only</small>
+            </div>
+ 
+            <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <input class="form-control" id="email" name="email" placeholder="your@email.com" type="email" required>
+            </div>
+ 
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <div style="position: relative;">
+                    <input class="form-control" id="password" name="password" placeholder="Enter a strong password" type="password" required>
+                    <button type="button" onclick="togglePasswordVisibility('password', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: none; background: none; cursor: pointer; padding: 0;">
+                        <i class="bi bi-eye" style="color: #999; font-size: 1rem;"></i>
+                    </button>
+                </div>
+                <small class="text-muted">At least 8 characters recommended</small>
+            </div>
+ 
+            <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+                <i class="bi bi-check-circle"></i> Sign Up
+            </button>
+        </form>
+ 
+        <div class="text-center">
+            <p class="text-muted mb-0">
+                Already have an account? 
+                <a href="/login" class="text-decoration-none fw-bold">Log in here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
