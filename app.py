@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session as SQLAlchemySession
 from werkzeug.security import generate_password_hash, check_password_hash
 
 
-from db import engine, Base, User, Post, Comment
+from db import engine, User, Post, Comment
 from helpers import login_required, is_valid_email
 
 # Configure application
@@ -160,7 +160,6 @@ def register():
                                {"username": username, "email": email})
             existing_user_row = query.fetchone()
             if existing_user_row:
-                existing_user = dict(existing_user_row._mapping)
                 flash("Username and/or email is already in use.")
                 return redirect("/register")
             else:
@@ -336,7 +335,7 @@ def create_post():
         flash("Post successfully posted!")
         return redirect("/posts")
     else:
-        return render_template("/posts/create.html")
+        return render_template("posts/create.html")
     
 @app.route("/posts/<int:id>/edit", methods=["GET", "POST"])
 @login_required
